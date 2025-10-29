@@ -28,28 +28,31 @@ export default function TabWriter() {
 
   useEffect(() => {
     setIsClient(true);
-    const initialTab: TabData = { id: crypto.randomUUID(), title: 'Aba 1', description: '', items: [] };
-    setTabs([initialTab]);
-    setActiveTabId(initialTab.id);
+    if (!tabs || tabs.length === 0) {
+        const initialTab: TabData = { id: crypto.randomUUID(), title: 'Aba 1', description: '', items: [] };
+        setTabs([initialTab]);
+        setActiveTabId(initialTab.id);
+    }
   }, []);
 
   const addTab = () => {
     const newTab: TabData = { id: crypto.randomUUID(), title: `Aba ${tabs.length + 1}`, description: '', items: [] };
-    setTabs([...tabs, newTab]);
+    setTabs(prevTabs => [...(Array.isArray(prevTabs) ? prevTabs : []), newTab]);
     setActiveTabId(newTab.id);
   };
 
   const proceedRemoveTab = (tabIdToRemove: string) => {
     let newActiveTabId = activeTabId;
+    const validTabs = Array.isArray(tabs) ? tabs : [];
     if (activeTabId === tabIdToRemove) {
-      const tabIndex = tabs.findIndex(tab => tab.id === tabIdToRemove);
-      if (tabs.length > 1) {
-        newActiveTabId = tabIndex > 0 ? tabs[tabIndex - 1].id : tabs[1].id;
+      const tabIndex = validTabs.findIndex(tab => tab.id === tabIdToRemove);
+      if (validTabs.length > 1) {
+        newActiveTabId = tabIndex > 0 ? validTabs[tabIndex - 1].id : validTabs[1].id;
       } else {
         newActiveTabId = undefined;
       }
     }
-    const newTabs = tabs.filter(tab => tab.id !== tabIdToRemove);
+    const newTabs = validTabs.filter(tab => tab.id !== tabIdToRemove);
     setTabs(newTabs);
     setActiveTabId(newActiveTabId);
     if (newTabs.length === 0) {
@@ -105,42 +108,42 @@ export default function TabWriter() {
     handleFileSave(encrypted, 'tabs.encrypted.json', 'text/plain');
   };
 
-  const handleFileLoad = (event: React.ChangeEvent<HTMLInputElement>, isEncrypted: boolean) => {
+ const handleFileLoad = (event: React.ChangeEvent<HTMLInputElement>, isEncrypted: boolean) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
     reader.onload = e => {
       const content = e.target?.result as string;
-      if (isEncrypted) {
-        if (!password) {
-          toast({ title: 'Erro', description: 'Por favor, insira a senha para descriptografar.', variant: 'destructive' });
-          return;
-        }
-        if (!window.CryptoJS) {
-          toast({ title: 'Erro', description: 'Biblioteca de criptografia não carregada.', variant: 'destructive' });
-          return;
-        }
-        try {
+      let loadedTabs: any;
+      try {
+        if (isEncrypted) {
+          if (!password) {
+            toast({ title: 'Erro', description: 'Por favor, insira a senha para descriptografar.', variant: 'destructive' });
+            return;
+          }
+          if (!window.CryptoJS) {
+            toast({ title: 'Erro', description: 'Biblioteca de criptografia não carregada.', variant: 'destructive' });
+            return;
+          }
           const bytes = window.CryptoJS.AES.decrypt(content, password);
           const json = bytes.toString(window.CryptoJS.enc.Utf8);
           if (!json) throw new Error('Decryption failed');
-          const loadedTabs = JSON.parse(json);
+          loadedTabs = JSON.parse(json);
+        } else {
+          loadedTabs = JSON.parse(content);
+        }
+        
+        if (Array.isArray(loadedTabs)) {
           setTabs(loadedTabs);
           setActiveTabId(loadedTabs[0]?.id);
-          toast({ title: 'Sucesso', description: 'Arquivo criptografado carregado.' });
-        } catch (err) {
-          toast({ title: 'Erro', description: 'Senha incorreta ou arquivo corrompido.', variant: 'destructive' });
+          toast({ title: 'Sucesso', description: `Arquivo ${isEncrypted ? 'criptografado' : ''} carregado.` });
+        } else {
+           throw new Error('Loaded data is not an array.');
         }
-      } else {
-        try {
-          const loadedTabs = JSON.parse(content);
-          setTabs(loadedTabs);
-          setActiveTabId(loadedTabs[0]?.id);
-          toast({ title: 'Sucesso', description: 'Arquivo carregado.' });
-        } catch (err) {
-          toast({ title: 'Erro', description: 'Erro ao carregar o arquivo. Certifique-se de que é um arquivo JSON válido.', variant: 'destructive' });
-        }
+
+      } catch (err) {
+        toast({ title: 'Erro', description: isEncrypted ? 'Senha incorreta ou arquivo corrompido.' : 'Erro ao carregar o arquivo. Certifique-se de que é um arquivo JSON válido.', variant: 'destructive' });
       }
     };
     reader.readAsText(file);
@@ -187,9 +190,13 @@ export default function TabWriter() {
   };
 
   const printAllTabs = () => {
+    if (!Array.isArray(tabs)) return;
     const allContent = tabs.map(tab => `<div class="page-break"><h1>${tab.title}</h1><p>${tab.description}</p>${formatItemsForPrint(tab.items)}</div>`).join('');
     printContent(allContent, 'Imprimir Todas as Abas');
   };
+  
+  const validTabs = Array.isArray(tabs) ? tabs : [];
+
 
   if (!isClient) {
     return null; // or a loading skeleton
@@ -242,14 +249,14 @@ export default function TabWriter() {
       <Tabs value={activeTabId} onValueChange={setActiveTabId} className="w-full">
         <div className="flex items-center border-b">
             <TabsList className="bg-transparent p-0 border-0 rounded-none">
-            {tabs.map((tab) => (
-                <div key={tab.id} className="relative flex items-center">
+            {validTabs.map((tab) => (
+                <div key={tab.id} className="relative flex items-center group">
                     <TabsTrigger value={tab.id} className="data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none pr-8">
                         {tab.title}
                     </TabsTrigger>
-                    <AlertDialog>
+                     <AlertDialog>
                         <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon" className="absolute right-0.5 h-6 w-6 opacity-50 hover:opacity-100" onClick={e => {e.stopPropagation();}}><X className="h-4 w-4" /></Button>
+                           <Button variant="ghost" size="icon" className="absolute right-0.5 h-6 w-6 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity" onClick={e => {e.stopPropagation();}}><X className="h-4 w-4" /></Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
@@ -268,7 +275,7 @@ export default function TabWriter() {
             <Button variant="ghost" size="icon" onClick={addTab} className="ml-2"><Plus /></Button>
         </div>
 
-        {tabs.map(tab => (
+        {validTabs.map(tab => (
             <TabsContent key={tab.id} value={tab.id} className="mt-4 space-y-6">
                 <Card>
                     <CardHeader><CardTitle>Detalhes da Aba</CardTitle></CardHeader>
