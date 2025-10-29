@@ -243,24 +243,26 @@ export default function TabWriter() {
         <div className="flex items-center border-b">
             <TabsList className="bg-transparent p-0 border-0 rounded-none">
             {tabs.map((tab) => (
-                <TabsTrigger key={tab.id} value={tab.id} className="relative data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">
-                {tab.title}
-                 <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="icon" className="ml-2 h-6 w-6 opacity-50 hover:opacity-100" onClick={e => {e.stopPropagation(); e.preventDefault();}}><X className="h-4 w-4" /></Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-                            <AlertDialogDescription>Esta ação não pode ser desfeita. Isso removerá permanentemente a aba e todos os seus itens.</AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => proceedRemoveTab(tab.id)}>Continuar</AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-                </TabsTrigger>
+                <div key={tab.id} className="relative flex items-center">
+                    <TabsTrigger value={tab.id} className="data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none pr-8">
+                        {tab.title}
+                    </TabsTrigger>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="absolute right-0.5 h-6 w-6 opacity-50 hover:opacity-100" onClick={e => {e.stopPropagation();}}><X className="h-4 w-4" /></Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                                <AlertDialogDescription>Esta ação não pode ser desfeita. Isso removerá permanentemente a aba e todos os seus itens.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => proceedRemoveTab(tab.id)}>Continuar</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </div>
             ))}
             </TabsList>
             <Button variant="ghost" size="icon" onClick={addTab} className="ml-2"><Plus /></Button>
